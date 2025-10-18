@@ -1,0 +1,12 @@
+ fastapi 
+ uvicorn 
+ pymongo 
+ opencv-python 
+ torch 
+ torchvision
+ facenet-pytorch 
+ numpy
+scikit-learn
+dotenv
+insightface //bibliothèque open-source pour la reconnaissance faciale, développée par le projet DeepInsight
+onnxruntime

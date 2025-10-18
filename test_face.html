@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test FaceKey API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            max-width: 700px;
+            width: 100%;
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 32px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 14px;
+        }
+        .card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            border: 2px solid #e9ecef;
+        }
+        .card h2 {
+            color: #495057;
+            margin-bottom: 20px;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #495057;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        button {
+            width: 100%;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        .btn-register {
+            background: #667eea;
+            color: white;
+        }
+        .btn-register:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-recognize {
+            background: #48bb78;
+            color: white;
+        }
+        .btn-recognize:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(72, 187, 120, 0.4);
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .result.show {
+            display: block;
+        }
+        .result h3 {
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+        .result pre {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 16px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+            line-height: 1.6;
+            font-family: 'Courier New', monospace;
+        }
+        .status {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .status.success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .status.error {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        .loading.show {
+            display: block;
+        }
+        .icon {
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 FaceKey API Tester</h1>
+        <p class="subtitle">Testez facilement votre API de reconnaissance faciale</p>
+        
+        <!-- Enregistrement -->
+        <div class="card">
+            <h2><span class="icon">✍️</span> Enregistrer un utilisateur</h2>
+            <div class="form-group">
+                <label for="registerUsername">Nom d'utilisateur *</label>
+                <input 
+                    type="text" 
+                    id="registerUsername" 
+                    placeholder="Ex: alice, john_doe, user123"
+                    value="alice">
+            </div>
+            <button class="btn-register" onclick="registerUser()">
+                📸 Enregistrer l'utilisateur
+            </button>
+            <div id="loadingRegister" class="loading">⏳ Enregistrement en cours...</div>
+        </div>
+
+        <!-- Reconnaissance -->
+        <div class="card">
+            <h2><span class="icon">🔍</span> Reconnaître un utilisateur</h2>
+            <button class="btn-recognize" onclick="recognizeUser()">
+                🎯 Lancer la reconnaissance
+            </button>
+            <div id="loadingRecognize" class="loading">⏳ Reconnaissance en cours...</div>
+        </div>
+
+        <!-- Résultat -->
+        <div id="result" class="result">
+            <h3>📊 Résultat</h3>
+            <div id="status"></div>
+            <pre id="response"></pre>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:8000';
+
+        async function registerUser() {
+            const username = document.getElementById('registerUsername').value.trim();
+            const loadingDiv = document.getElementById('loadingRegister');
+            
+            if (!username) {
+                alert('⚠️ Veuillez entrer un nom d\'utilisateur');
+                return;
+            }
+
+            loadingDiv.classList.add('show');
+
+            try {
+                const response = await fetch(`${API_URL}/user/register/${username}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+                showResult(response.status, data);
+            } catch (error) {
+                showResult(0, { 
+                    error: 'Erreur de connexion',
+                    message: error.message,
+                    solution: 'Vérifiez que le serveur FastAPI est en cours d\'exécution'
+                });
+            } finally {
+                loadingDiv.classList.remove('show');
+            }
+        }
+
+        async function recognizeUser() {
+            const loadingDiv = document.getElementById('loadingRecognize');
+            loadingDiv.classList.add('show');
+
+            try {
+                const response = await fetch(`${API_URL}/user/recognize`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+                showResult(response.status, data);
+            } catch (error) {
+                showResult(0, { 
+                    error: 'Erreur de connexion',
+                    message: error.message,
+                    solution: 'Vérifiez que le serveur FastAPI est en cours d\'exécution'
+                });
+            } finally {
+                loadingDiv.classList.remove('show');
+            }
+        }
+
+        function showResult(status, data) {
+            const resultDiv = document.getElementById('result');
+            const statusDiv = document.getElementById('status');
+            const responseDiv = document.getElementById('response');
+
+            resultDiv.classList.add('show');
+            
+            if (status >= 200 && status < 300) {
+                statusDiv.innerHTML = `<span class="status success">✅ Succès (Code ${status})</span>`;
+            } else if (status === 0) {
+                statusDiv.innerHTML = `<span class="status error">❌ Erreur de connexion</span>`;
+            } else {
+                statusDiv.innerHTML = `<span class="status error">❌ Erreur (Code ${status})</span>`;
+            }
+            
+            responseDiv.textContent = JSON.stringify(data, null, 2);
+            
+            // Scroll vers le résultat
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    </script>
+</body>
+</html>

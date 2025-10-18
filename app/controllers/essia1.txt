@@ -1,0 +1,20 @@
+from fastapi import APIRouter
+from app.services.face_service import capture_face, extract_embedding, save_user, recognize_face
+
+router = APIRouter(prefix="/user", tags=["User"])
+@router.post("/register/{username}")
+async def register_user(username: str):
+    image = capture_face()
+    embedding = extract_embedding(image)
+    if embedding is None:
+        return {"error": "Aucun visage détecté."}
+    save_user(username, embedding)  # ← Retiré await
+    return {"message": f"Utilisateur {username} enregistré avec succès"}
+
+@router.get("/recognize")
+def recognize_user():
+    image = capture_face()
+    embedding = extract_embedding(image)
+    if embedding is None:
+        return {"error": "Aucun visage détecté."}
+    return  recognize_face(embedding)

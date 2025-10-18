@@ -1,0 +1,64 @@
+import cv2
+import torch
+import numpy as np
+from facenet_pytorch import MTCNN, InceptionResnetV1 #importation du modèle MTCNN et ARcFace
+from app.database.connection import users_collection
+from app.utils.cosine import cosine_similarity_score
+
+device = 'cuda' if torch.cuda.is_available() else 'cpu'
+mtcnn = MTCNN(keep_all=False, device=device)
+resnet = InceptionResnetV1(pretrained='vggface2').eval().to(device) #pour le ARCFAce
+
+#ArcFace utilise un modèle ResNet comme backbone pour extraire les caractéristiques du visage.
+#Ensuite, ArcFace applique sa perte angulaire sur ces caractéristiques pendant l’entraînement.
+#Image de visage → [ResNet-100] → vecteur de caractéristiques (embedding) → [ArcFace loss] → apprentissage discriminant
+
+
+def capture_face():
+    """Capture une image via webcam"""
+    cap = cv2.VideoCapture(0)
+    print("Appuyez sur 'q' pour capturer l'image.")
+    while True:
+        ret, frame = cap.read()
+        cv2.imshow("Capture du visage", frame)
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            image = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            cap.release()
+            cv2.destroyAllWindows()
+            return image
+
+def extract_embedding(image):
+    """Retourne l’embedding 512D du visage"""
+    face = mtcnn(image)
+    if face is None:
+        return None
+    embedding = resnet(face.unsqueeze(0).to(device)).detach().cpu().numpy()
+    return embedding[0]
+
+def save_user(username: str, embedding):
+    """Sauvegarde un nouvel utilisateur dans MongoDB"""
+    users_collection.insert_one({
+        "username": username,
+        "embedding": embedding.tolist()
+    })
+
+def find_all_users():
+    return list(users_collection.find())
+
+def recognize_face(embedding):
+    """Compare un embedding à ceux stockés"""
+    known_users = find_all_users()  # Changé : retiré await
+    if not known_users:
+        return {"error": "Aucun utilisateur enregistré."}
+
+    known_embeddings = np.array([u["embedding"] for u in known_users])
+    known_names = [u["username"] for u in known_users]
+
+    similarities = cosine_similarity_score(embedding, known_embeddings)
+    best_match = np.argmax(similarities)
+    best_score = similarities[best_match]
+
+    if best_score > 0.6:
+        return {"recognized_user": known_names[best_match], "similarity": float(best_score)}
+    else:
+        return {"recognized_user": "Inconnu", "similarity": float(best_score)} ==> voici le code , modifie le en utilisant arcface
